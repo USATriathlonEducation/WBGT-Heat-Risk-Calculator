@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WBGT Heat Risk Calculator | USA Triathlon</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --navy: #003B5C;
+            --bright-blue: #00A3E0;
+            --red: #E4002B;
+            --white: #FFFFFF;
+            --light-gray: #F5F7FA;
+            --medium-gray: #E1E5EA;
+            --dark-gray: #4A5568;
+            --text-dark: #1A202C;
+            
+            /* Risk Level Colors */
+            --risk-low: #22C55E;
+            --risk-moderate: #EAB308;
+            --risk-high: #F97316;
+            --risk-very-high: #DC2626;
+            --risk-extreme: #18181B;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Barlow', sans-serif;
+            background: var(--light-gray);
+            color: var(--text-dark);
+            min-height: 100vh;
+            line-height: 1.5;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, var(--navy) 0%, #002A42 100%);
+            color: var(--white);
+            padding: 1.5rem 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 300px;
+            height: 100%;
+            background: linear-gradient(135deg, transparent 0%, rgba(0, 163, 224, 0.15) 100%);
+            transform: skewX(-15deg);
+            transform-origin: top right;
+        }
+
+        .header-content {
+            max-width: 1000px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header-brand {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .header-logo {
+            display: flex;
+            align-items: center;
+        }
+
+        .header-logo img {
+            height: 50px;
+            width: auto;
+        }
+
+        .header h1 {
+            font-family: 'Barlow Condensed', sans-serif;
+            font-size: 2rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+        }
+
+        .header-subtitle {
+            color: var(--bright-blue);
+            font-size: 0.95rem;
+            font-weight: 500;
+            margin-top: 0.25rem;
+        }
+
+        /* Main Container */
+        .main-container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Input Section */
+        .calculator-card {
+            background: var(--white);
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 59, 92, 0.08);
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+        }
+
+        .card-header {
+            background: var(--navy);
+            color: var(--white);
+            padding: 1rem 1.5rem;
+            font-family: 'Barlow Condensed', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .card-header-icon {
+            width: 24px;
+            height: 24px;
+            fill: var(--bright-blue);
+        }
+
+        .card-body {
+            padding: 1.5rem;
+        }
+
+        /* Input Mode Toggle */
+        .input-mode-toggle {
+            display: flex;
+            background: var(--light-gray);
+            border-radius: 8px;
+            padding: 4px;
+            margin-bottom: 1.5rem;
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 0.75rem 1rem;
+            border: none;
+            background: transparent;
+            font-family: 'Barlow', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--dark-gray);
+            cursor: pointer;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .mode-btn.active {
+            background: var(--white);
+            color: var(--navy);
+            box-shadow: 0 2px 8px rgba(0, 59, 92, 0.1);
+        }
+
+        .mode-btn:hover:not(.active) {
+            color: var(--navy);
+        }
+
+        /* Input Groups */
+        .input-section {
+            display: none;
+        }
+
+        .input-section.active {
+            display: block;
+        }
+
+        .input-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .input-label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--dark-gray);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 0.875rem 1rem;
+            padding-right: 3rem;
+            border: 2px solid var(--medium-gray);
+            border-radius: 8px;
+            font-family: 'Barlow', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--navy);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: var(--bright-blue);
+            box-shadow: 0 0 0 3px rgba(0, 163, 224, 0.15);
+        }
+
+        .input-unit {
+            position: absolute;
+            right: 1rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--dark-gray);
+        }
+
+        /* Calculate Button */
+        .calculate-btn {
+            width: 100%;
+            padding: 1rem 2rem;
+            background: linear-gradient(135deg, var(--red) 0%, #C4001F 100%);
+            border: none;
+            border-radius: 8px;
+            font-family: 'Barlow Condensed', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--white);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .calculate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(228, 0, 43, 0.3);
+        }
+
+        .calculate-btn:active {
+            transform: translateY(0);
+        }
+
+        /* Results Section */
+        .results-section {
+            display: none;
+        }
+
+        .results-section.visible {
+            display: block;
+        }
+
+        /* Risk Display */
+        .risk-display {
+            background: var(--white);
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 59, 92, 0.08);
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+        }
+
+        .risk-banner {
+            padding: 2rem;
+            text-align: center;
+            color: var(--white);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .risk-banner.low { background: linear-gradient(135deg, var(--risk-low) 0%, #16A34A 100%); }
+        .risk-banner.moderate { background: linear-gradient(135deg, var(--risk-moderate) 0%, #CA8A04 100%); color: var(--text-dark); }
+        .risk-banner.high { background: linear-gradient(135deg, var(--risk-high) 0%, #EA580C 100%); }
+        .risk-banner.very-high { background: linear-gradient(135deg, var(--risk-very-high) 0%, #B91C1C 100%); }
+        .risk-banner.extreme { background: linear-gradient(135deg, var(--risk-extreme) 0%, #0F0F0F 100%); }
+
+        .risk-level-label {
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            opacity: 0.9;
+            margin-bottom: 0.5rem;
+        }
+
+        .risk-level-title {
+            font-family: 'Barlow Condensed', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.5rem;
+        }
+
+        .risk-temp-display {
+            font-size: 1.5rem;
+            font-weight: 600;
+            opacity: 0.95;
+        }
+
+        .flag-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 1rem;
+            padding: 0.5rem 1rem;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .flag-color {
+            width: 20px;
+            height: 14px;
+            border-radius: 2px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .flag-color.green { background: var(--risk-low); }
+        .flag-color.yellow { background: var(--risk-moderate); }
+        .flag-color.orange { background: var(--risk-high); }
+        .flag-color.red { background: var(--risk-very-high); }
+        .flag-color.black { background: var(--risk-extreme); }
+
+        /* Actions List */
+        .actions-content {
+            padding: 1.5rem;
+        }
+
+        .actions-header {
+            font-family: 'Barlow Condensed', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--navy);
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 2px solid var(--medium-gray);
+        }
+
+        .action-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid var(--light-gray);
+        }
+
+        .action-item:last-child {
+            border-bottom: none;
+        }
+
+        .action-icon {
+            flex-shrink: 0;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--white);
+        }
+
+        .action-icon.incident { background: var(--navy); }
+        .action-icon.course { background: var(--bright-blue); }
+        .action-icon.medical { background: var(--red); }
+        .action-icon.public { background: #8B5CF6; }
+        .action-icon.logistics { background: #F59E0B; }
+
+        .action-text {
+            flex: 1;
+            font-size: 0.95rem;
+            color: var(--text-dark);
+        }
+
+        .action-responsible {
+            flex-shrink: 0;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--dark-gray);
+            background: var(--light-gray);
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+        }
+
+        /* Thresholds Reference */
+        .thresholds-card {
+            background: var(--white);
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 59, 92, 0.08);
+            overflow: hidden;
+        }
+
+        .thresholds-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+        }
+
+        .threshold-item {
+            padding: 1rem;
+            text-align: center;
+            border-right: 1px solid var(--medium-gray);
+        }
+
+        .threshold-item:last-child {
+            border-right: none;
+        }
+
+        .threshold-color {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            margin-bottom: 0.75rem;
+        }
+
+        .threshold-color.low { background: var(--risk-low); }
+        .threshold-color.moderate { background: var(--risk-moderate); }
+        .threshold-color.high { background: var(--risk-high); }
+        .threshold-color.very-high { background: var(--risk-very-high); }
+        .threshold-color.extreme { background: var(--risk-extreme); }
+
+        .threshold-label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            color: var(--dark-gray);
+            margin-bottom: 0.25rem;
+        }
+
+        .threshold-range {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--navy);
+        }
+
+        /* Print Button */
+        .print-section {
+            text-align: center;
+            margin-top: 1.5rem;
+        }
+
+        .print-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            background: var(--navy);
+            border: none;
+            border-radius: 8px;
+            font-family: 'Barlow', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--white);
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .print-btn:hover {
+            background: #002A42;
+        }
+
+        .print-btn svg {
+            width: 18px;
+            height: 18px;
+            fill: currentColor;
+        }
+
+        /* Info Note */
+        .info-note {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            padding: 1rem;
+            background: rgba(0, 163, 224, 0.08);
+            border-left: 4px solid var(--bright-blue);
+            border-radius: 0 8px 8px 0;
+            margin-top: 1rem;
+        }
+
+        .info-note-icon {
+            flex-shrink: 0;
+            width: 20px;
+            height: 20px;
+            fill: var(--bright-blue);
+        }
+
+        .info-note-text {
+            font-size: 0.85rem;
+            color: var(--dark-gray);
+            line-height: 1.5;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.5rem;
+            }
+
+            .main-container {
+                padding: 1rem;
+            }
+
+            .thresholds-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .threshold-item:nth-child(2) {
+                border-right: none;
+            }
+
+            .threshold-item:nth-child(4) {
+                border-right: none;
+            }
+
+            .threshold-item:nth-child(5) {
+                grid-column: span 2;
+            }
+
+            .risk-level-title {
+                font-size: 2rem;
+            }
+
+            .action-responsible {
+                display: none;
+            }
+        }
+
+        /* Print Styles */
+        @media print {
+            body {
+                background: white;
+                font-size: 11pt;
+            }
+
+            .header {
+                background: var(--navy) !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .calculator-card,
+            .print-section,
+            .input-mode-toggle {
+                display: none !important;
+            }
+
+            .results-section.visible {
+                display: block !important;
+            }
+
+            .risk-banner {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .main-container {
+                padding: 1rem;
+            }
+
+            .thresholds-card {
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <div class="header-brand">
+                <div class="header-logo">
+                    <img src="https://raw.githubusercontent.com/JustinTrolle/USAT-Images/69b6aab23b4b83a5a48a695384609d41462aac46/USA_Triathlon_Events_Logo_Transparent.png" alt="USA Triathlon Events">
+                </div>
+            </div>
+            <h1>WBGT Heat Risk Calculator</h1>
+            <div class="header-subtitle">Race Director Decision Support Tool</div>
+        </div>
+    </header>
+
+    <main class="main-container">
+        <!-- Calculator Input Card -->
+        <div class="calculator-card">
+            <div class="card-header">
+                <svg class="card-header-icon" viewBox="0 0 24 24">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                </svg>
+                Temperature Input
+            </div>
+            <div class="card-body">
+                <!-- Input Mode Toggle -->
+                <div class="input-mode-toggle">
+                    <button class="mode-btn active" data-mode="direct" onclick="setInputMode('direct')">
+                        Direct WBGT Reading
+                    </button>
+                    <button class="mode-btn" data-mode="estimate" onclick="setInputMode('estimate')">
+                        Estimate from Conditions
+                    </button>
+                </div>
+
+                <!-- Direct WBGT Input -->
+                <div id="direct-input" class="input-section active">
+                    <div class="input-row">
+                        <div class="input-group">
+                            <label class="input-label" for="wbgt-direct">WBGT Temperature</label>
+                            <div class="input-wrapper">
+                                <input type="number" id="wbgt-direct" class="input-field" placeholder="0.0" step="0.1" min="50" max="120">
+                                <span class="input-unit">°F</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="info-note">
+                        <svg class="info-note-icon" viewBox="0 0 24 24">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/>
+                        </svg>
+                        <span class="info-note-text">
+                            <strong>Recommended:</strong> Use a WBGT meter (e.g., Extech HT30) positioned along the run course or at the finish line for accurate readings.
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Estimate Input -->
+                <div id="estimate-input" class="input-section">
+                    <div class="input-row">
+                        <div class="input-group">
+                            <label class="input-label" for="temp-estimate">Air Temperature</label>
+                            <div class="input-wrapper">
+                                <input type="number" id="temp-estimate" class="input-field" placeholder="0.0" step="0.1" min="50" max="120">
+                                <span class="input-unit">°F</span>
+                            </div>
+                        </div>
+                        <div class="input-group">
+                            <label class="input-label" for="humidity-estimate">Relative Humidity</label>
+                            <div class="input-wrapper">
+                                <input type="number" id="humidity-estimate" class="input-field" placeholder="0" step="1" min="0" max="100">
+                                <span class="input-unit">%</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="info-note">
+                        <svg class="info-note-icon" viewBox="0 0 24 24">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/>
+                        </svg>
+                        <span class="info-note-text">
+                            <strong>Note:</strong> This provides an estimate only. WBGT also accounts for solar radiation and wind speed. For critical decisions, use a calibrated WBGT meter.
+                        </span>
+                    </div>
+                </div>
+
+                <button class="calculate-btn" onclick="calculateRisk()">
+                    Calculate Heat Risk Level
+                </button>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div class="results-section" id="results-section">
+            <!-- Risk Display -->
+            <div class="risk-display">
+                <div class="risk-banner" id="risk-banner">
+                    <div class="risk-level-label">Heat Risk Level</div>
+                    <div class="risk-level-title" id="risk-title">LOW RISK</div>
+                    <div class="risk-temp-display" id="risk-temp">WBGT: 75.0°F</div>
+                    <div class="flag-indicator">
+                        <div class="flag-color" id="flag-color"></div>
+                        <span id="flag-text">EAS Flag: GREEN</span>
+                    </div>
+                </div>
+                <div class="actions-content">
+                    <div class="actions-header">Recommended Actions</div>
+                    <div id="actions-list">
+                        <!-- Actions populated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Thresholds Reference -->
+            <div class="thresholds-card">
+                <div class="card-header">
+                    <svg class="card-header-icon" viewBox="0 0 24 24">
+                        <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
+                    </svg>
+                    WBGT Threshold Reference
+                </div>
+                <div class="thresholds-grid">
+                    <div class="threshold-item">
+                        <div class="threshold-color low"></div>
+                        <div class="threshold-label">Low Risk</div>
+                        <div class="threshold-range">≤ 78.26°F</div>
+                    </div>
+                    <div class="threshold-item">
+                        <div class="threshold-color moderate"></div>
+                        <div class="threshold-label">Moderate</div>
+                        <div class="threshold-range">78.26 - 82.04°F</div>
+                    </div>
+                    <div class="threshold-item">
+                        <div class="threshold-color high"></div>
+                        <div class="threshold-label">High Risk</div>
+                        <div class="threshold-range">82.22 - 86°F</div>
+                    </div>
+                    <div class="threshold-item">
+                        <div class="threshold-color very-high"></div>
+                        <div class="threshold-label">Very High</div>
+                        <div class="threshold-range">86.18 - 89.96°F</div>
+                    </div>
+                    <div class="threshold-item">
+                        <div class="threshold-color extreme"></div>
+                        <div class="threshold-label">Extreme</div>
+                        <div class="threshold-range">≥ 89.96°F</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Print Button -->
+            <div class="print-section">
+                <button class="print-btn" onclick="window.print()">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/>
+                    </svg>
+                    Print Results
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Risk level definitions based on USAT Weather Action Planning Guide
+        const riskLevels = {
+            low: {
+                class: 'low',
+                title: 'LOW RISK',
+                flag: 'GREEN',
+                flagClass: 'green',
+                maxTemp: 78.26,
+                actions: [
+                    { text: 'Race operations proceed as planned', responsible: 'All Personnel', icon: 'incident' }
+                ]
+            },
+            moderate: {
+                class: 'moderate',
+                title: 'MODERATE RISK',
+                flag: 'YELLOW',
+                flagClass: 'yellow',
+                maxTemp: 82.04,
+                actions: [
+                    { text: 'Notify all EAS locations to change flag to YELLOW', responsible: 'Incident Command', icon: 'incident' },
+                    { text: 'Increase volume of fluids at aid stations and finish line', responsible: 'Course / Finish', icon: 'course' },
+                    { text: 'Activate misting stations if applicable', responsible: 'Course', icon: 'course' },
+                    { text: 'Send public advisory about warm temperatures', responsible: 'Public Information', icon: 'public' },
+                    { text: 'Alert medical team of potential increase in patient volume', responsible: 'Medical', icon: 'medical' }
+                ]
+            },
+            high: {
+                class: 'high',
+                title: 'HIGH RISK',
+                flag: 'ORANGE',
+                flagClass: 'orange',
+                maxTemp: 86.00,
+                actions: [
+                    { text: 'Medical team prepares for additional patient volume', responsible: 'Medical', icon: 'medical' },
+                    { text: 'Send public advisory about warm temperatures', responsible: 'Public Information', icon: 'public' },
+                    { text: 'Procure additional ice for medical tents', responsible: 'Finance / Logistics', icon: 'logistics' },
+                    { text: 'Consider adding cooling stations along run course', responsible: 'Course', icon: 'course' },
+                    { text: 'Ensure immersion tubs are ready at finish medical', responsible: 'Medical', icon: 'medical' }
+                ]
+            },
+            veryHigh: {
+                class: 'very-high',
+                title: 'VERY HIGH RISK',
+                flag: 'RED',
+                flagClass: 'red',
+                maxTemp: 89.96,
+                actions: [
+                    { text: 'Notify all EAS locations to change flag to RED', responsible: 'Incident Command', icon: 'incident' },
+                    { text: 'Redeploy medical staff as necessary for heavy volume', responsible: 'Medical', icon: 'medical' },
+                    { text: 'Position medical personnel every 500m along run course', responsible: 'Medical', icon: 'medical' },
+                    { text: 'Consider shortening course distances', responsible: 'Incident Command', icon: 'incident' },
+                    { text: 'Increase SAG vehicle capacity for heat dropouts', responsible: 'Course', icon: 'course' }
+                ]
+            },
+            extreme: {
+                class: 'extreme',
+                title: 'EXTREME RISK',
+                flag: 'BLACK',
+                flagClass: 'black',
+                maxTemp: Infinity,
+                actions: [
+                    { text: 'HEAT EMERGENCY DECLARED - Change all EAS flags to BLACK', responsible: 'Incident Command', icon: 'incident' },
+                    { text: 'Inform all personnel of heat emergency and imminent race stop', responsible: 'All Personnel', icon: 'incident' },
+                    { text: 'Direct athletes to walk/walk bikes to shortest route to Finish', responsible: 'Course', icon: 'course' },
+                    { text: 'Deploy SAG vehicles for full course sweep', responsible: 'Course', icon: 'course' },
+                    { text: 'Prepare medical for mass casualty incident protocols', responsible: 'Medical', icon: 'medical' }
+                ]
+            }
+        };
+
+        let currentMode = 'direct';
+
+        function setInputMode(mode) {
+            currentMode = mode;
+            
+            // Update button states
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.mode === mode);
+            });
+
+            // Show/hide input sections
+            document.getElementById('direct-input').classList.toggle('active', mode === 'direct');
+            document.getElementById('estimate-input').classList.toggle('active', mode === 'estimate');
+
+            // Clear results
+            document.getElementById('results-section').classList.remove('visible');
+        }
+
+        function estimateWBGT(tempF, humidity) {
+            // Simplified WBGT estimation formula
+            // This is an approximation - actual WBGT requires solar radiation data
+            // Using a modified Steadman formula approach
+            
+            // Convert to Celsius for calculation
+            const tempC = (tempF - 32) * 5/9;
+            
+            // Estimate wet bulb temperature using humidity
+            // Simplified psychrometric approximation
+            const e = (humidity / 100) * 6.105 * Math.exp((17.27 * tempC) / (237.7 + tempC));
+            const wetBulbC = tempC * Math.atan(0.151977 * Math.sqrt(humidity + 8.313659)) 
+                           + Math.atan(tempC + humidity) 
+                           - Math.atan(humidity - 1.676331) 
+                           + 0.00391838 * Math.pow(humidity, 1.5) * Math.atan(0.023101 * humidity) 
+                           - 4.686035;
+            
+            // Estimate WBGT (outdoor, sunny conditions assumed)
+            // WBGT = 0.7 * Tw + 0.2 * Tg + 0.1 * Ta
+            // Approximating globe temp as slightly higher than air temp in sun
+            const globeTempC = tempC + 5; // Simplified assumption for sunny conditions
+            const wbgtC = 0.7 * wetBulbC + 0.2 * globeTempC + 0.1 * tempC;
+            
+            // Convert back to Fahrenheit
+            return (wbgtC * 9/5) + 32;
+        }
+
+        function getRiskLevel(wbgt) {
+            if (wbgt <= 78.26) return riskLevels.low;
+            if (wbgt <= 82.04) return riskLevels.moderate;
+            if (wbgt <= 86.00) return riskLevels.high;
+            if (wbgt <= 89.96) return riskLevels.veryHigh;
+            return riskLevels.extreme;
+        }
+
+        function calculateRisk() {
+            let wbgt;
+
+            if (currentMode === 'direct') {
+                const input = document.getElementById('wbgt-direct');
+                wbgt = parseFloat(input.value);
+                
+                if (isNaN(wbgt) || wbgt < 50 || wbgt > 120) {
+                    alert('Please enter a valid WBGT temperature between 50°F and 120°F');
+                    return;
+                }
+            } else {
+                const tempInput = document.getElementById('temp-estimate');
+                const humidityInput = document.getElementById('humidity-estimate');
+                
+                const temp = parseFloat(tempInput.value);
+                const humidity = parseFloat(humidityInput.value);
+                
+                if (isNaN(temp) || temp < 50 || temp > 120) {
+                    alert('Please enter a valid air temperature between 50°F and 120°F');
+                    return;
+                }
+                
+                if (isNaN(humidity) || humidity < 0 || humidity > 100) {
+                    alert('Please enter a valid humidity between 0% and 100%');
+                    return;
+                }
+                
+                wbgt = estimateWBGT(temp, humidity);
+            }
+
+            const risk = getRiskLevel(wbgt);
+            displayResults(wbgt, risk);
+        }
+
+        function displayResults(wbgt, risk) {
+            // Show results section
+            document.getElementById('results-section').classList.add('visible');
+
+            // Update risk banner
+            const banner = document.getElementById('risk-banner');
+            banner.className = 'risk-banner ' + risk.class;
+            
+            document.getElementById('risk-title').textContent = risk.title;
+            document.getElementById('risk-temp').textContent = `WBGT: ${wbgt.toFixed(1)}°F`;
+            
+            const flagColor = document.getElementById('flag-color');
+            flagColor.className = 'flag-color ' + risk.flagClass;
+            document.getElementById('flag-text').textContent = `EAS Flag: ${risk.flag}`;
+
+            // Build actions list
+            const actionsList = document.getElementById('actions-list');
+            actionsList.innerHTML = risk.actions.map(action => `
+                <div class="action-item">
+                    <div class="action-icon ${action.icon}">${getIconLetter(action.icon)}</div>
+                    <div class="action-text">${action.text}</div>
+                    <div class="action-responsible">${action.responsible}</div>
+                </div>
+            `).join('');
+
+            // Scroll to results
+            document.getElementById('results-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function getIconLetter(icon) {
+            const letters = {
+                incident: 'IC',
+                course: 'C',
+                medical: 'M',
+                public: 'PI',
+                logistics: 'L'
+            };
+            return letters[icon] || '•';
+        }
+
+        // Allow Enter key to trigger calculation
+        document.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                calculateRisk();
+            }
+        });
+    </script>
+</body>
+</html>
